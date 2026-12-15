@@ -1,0 +1,28 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 20
+                  cache: npm
+            - run: npm ci
+            - run: npm audit --omit=dev --audit-level=high
+            - run: npm run lint
+            - run: npm test
+            - run: npm run release
+            - uses: actions/upload-artifact@v5
+              with:
+                  name: widget-mpk
+                  path: dist/*/*.mpk
