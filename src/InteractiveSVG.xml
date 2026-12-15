@@ -26,7 +26,9 @@
                 <caption>Triggered element</caption>
                 <description>
                     Receives the data-value (or else the ID) of the element that triggered an action, before the action
-                    runs. Lets one action serve many elements, for example every element with a class.
+                    runs. Lets one action serve many elements, for example every element with a class. Needs write
+                    access: while the attribute is read-only (or still loading), no action runs, including actions
+                    that target a single ID. Treat the value as user input and use a non-persistent helper object.
                 </description>
                 <attributeTypes>
                     <attributeType name="String" />

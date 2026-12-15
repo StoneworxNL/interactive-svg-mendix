@@ -10,8 +10,8 @@
     the action runs.
 -   Element states: add classes to SVG elements while a Boolean expression is true.
 -   Sanitizing setting with a Strict mode for uploaded SVGs: removes `<style>` blocks, CSS that loads external resources
-    (also when written with escapes, comments or `image-set`), external image and filter sources, and links that leave
-    the page.
+    (also when written with escapes, comments or `image-set`) in `style` and presentation attributes, external image
+    and filter sources, and links that leave the page.
 -   Studio Pro warns when the image comes from an entity and Sanitizing is Standard.
 -   Studio Pro category (Display) and help link.
 
@@ -21,7 +21,8 @@
     of an inline cursor style.
 -   `aria-label` is managed like `tabindex` and `role`: removed again when its text becomes empty, and a label the SVG
     defines itself is kept.
--   When Triggered element is read-only for the user, the action does not run (it would act on the previous value).
+-   When Triggered element is read-only or still loading, no action runs (it would act on the previous value).
+-   DOMPurify 3.5.1.
 -   Local `<use>` references are kept; sanitizing fails closed; held-down Enter no longer repeats the action; SVGs with
     a `viewBox` scale to their container.
 

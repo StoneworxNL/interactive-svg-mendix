@@ -62,6 +62,8 @@ mockSvgSources["external.svg"] = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:
     <rect id="commented" style="fill: u/**/rl(https://evil.example/c)" />
     <rect id="imageset" style="fill: image-set('https://evil.example/s.png' 1x)" />
     <rect id="escapedfill" fill="u\\72l(https://evil.example/e)" />
+    <rect id="crlf" style="background-image: \\75&#13;&#10;rl(https://evil.example/n.png)" />
+    <rect id="textattrs" aria-label="image(2)" data-value="url(x)" width="1" height="1" />
     <rect id="plain" style="opacity: 0.5" />
 </svg>`;
 mockSvgSources["unsafe.svg"] = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -387,6 +389,17 @@ describe("InteractiveSVGComponent", () => {
         expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("read-only"));
     });
 
+    it("says the triggered element is loading rather than read-only while it loads", () => {
+        const triggered = { ...attribute(true), status: "loading" } as EditableValue<string>;
+        const actions = [action("shape")];
+        const { byId } = renderWidget({ actions, triggeredElement: triggered });
+
+        fireEvent.click(byId("shape"));
+
+        expect(executed(actions[0])).toBe(0);
+        expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("still loading"));
+    });
+
     it("marks elements with a runnable action with a class instead of an inline cursor", () => {
         const { byId, rerender } = renderWidget({ actions: [action("shape")] });
         expect(byId("shape")).toHaveClass(ACTIONABLE_CLASS);
@@ -452,7 +465,15 @@ describe("InteractiveSVGComponent", () => {
         expect(byId("commented")).not.toHaveAttribute("style");
         expect(byId("imageset")).not.toHaveAttribute("style");
         expect(byId("escapedfill")).not.toHaveAttribute("fill");
+        expect(byId("crlf")).not.toHaveAttribute("style");
         expect(byId("plain")).toHaveAttribute("style", "opacity: 0.5");
+    });
+
+    it("only checks attributes the browser reads as CSS in strict mode", () => {
+        const { byId } = renderWidget({ svg: image("external.svg"), actions: [], sanitizeMode: "strict" });
+
+        expect(byId("textattrs")).toHaveAttribute("aria-label", "image(2)");
+        expect(byId("textattrs")).toHaveAttribute("data-value", "url(x)");
     });
 
     it("drops links that leave the page in strict mode and keeps them in standard mode", () => {

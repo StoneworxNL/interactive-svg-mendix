@@ -58,9 +58,11 @@ const findActionTargets = (svgElement: SVGSVGElement, action: ActionsType): SVGE
 
 const isLocalReference = (value: string): boolean => value.trim().startsWith("#");
 const isEmbeddedImage = (value: string): boolean => /^data:image\/(png|jpe?g|gif|webp|avif);/i.test(value.trim());
-// CSS lets "url(" be written with escapes ("u\72l(") or comments, so values are decoded before they are checked
+// CSS lets "url(" be written with escapes ("u\72l(") or comments, so values are decoded before they are checked.
+// Newlines are normalised first, as CSS does, so the whitespace an escape swallows can also be a CR LF.
 function decodeCss(value: string): string {
     return value
+        .replace(/\r\n|[\r\f]/g, "\n")
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/\\([0-9a-f]{1,6})\s?/gi, (_, hex: string) => {
             const codePoint = parseInt(hex, 16);
@@ -74,6 +76,27 @@ function decodeCss(value: string): string {
 const EXTERNAL_CSS_RESOURCE = /url\(\s*(?!['"]?\s*#)|image-set\(|(^|[^\w-])image\(|cross-fade\(|@import/i;
 
 export const loadsExternalResource = (value: string): boolean => EXTERNAL_CSS_RESOURCE.test(decodeCss(value));
+
+// Attributes the browser reads as CSS (plus animation values, which can set them), so the only ones that can load a
+// resource through url(...). Text attributes such as aria-label or data-value are left alone, even when they read
+// "image(2)".
+const CSS_ATTRIBUTES = new Set([
+    "values",
+    "from",
+    "to",
+    "by",
+    "style",
+    "fill",
+    "stroke",
+    "filter",
+    "mask",
+    "clip-path",
+    "marker",
+    "marker-start",
+    "marker-mid",
+    "marker-end",
+    "cursor"
+]);
 
 // <use> is kept so symbols from design tools still render, but only when it points inside the SVG. Strict mode
 // also drops everything that would make the browser fetch another resource (tracking pixels, CSS imports...) and links
@@ -91,7 +114,7 @@ function referenceHook(mode: SanitizemodeEnum): UponSanitizeAttributeHook {
         if (isLink && !isLocalReference(data.attrValue) && (tag === "a" || !isEmbeddedImage(data.attrValue))) {
             data.keepAttr = false;
         }
-        if (loadsExternalResource(data.attrValue)) {
+        if (CSS_ATTRIBUTES.has(data.attrName.toLowerCase()) && loadsExternalResource(data.attrValue)) {
             data.keepAttr = false;
         }
     };
@@ -198,7 +221,9 @@ export function InteractiveSVGComponent({
                 if (attribute?.readOnly) {
                     // Running without the new value would act on the previously triggered element
                     console.warn(
-                        "InteractiveSVG: Triggered element is read-only for this user, so the action does not run."
+                        attribute.status === "loading"
+                            ? "InteractiveSVG: Triggered element is still loading, so the action does not run."
+                            : "InteractiveSVG: Triggered element is read-only, so the action does not run."
                     );
                     return;
                 }
