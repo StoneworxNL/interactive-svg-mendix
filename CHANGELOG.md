@@ -22,7 +22,9 @@
 -   `aria-label` is managed like `tabindex` and `role`: removed again when its text becomes empty, and a label the SVG
     defines itself is kept.
 -   When Triggered element is read-only or still loading, no action runs (it would act on the previous value).
--   DOMPurify 3.5.1.
+-   DOMPurify 3.5.2 and react-svg 17.2.5.
+-   Build tooling updated to clear all known security advisories. None of the affected packages are part of the widget
+    package. Building the widget from source now needs Node.js 20.19 or later.
 -   Local `<use>` references are kept; sanitizing fails closed; held-down Enter no longer repeats the action; SVGs with
     a `viewBox` scale to their container.
 
