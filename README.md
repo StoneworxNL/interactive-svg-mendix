@@ -219,8 +219,8 @@ See [CHANGELOG.md](CHANGELOG.md) for everything that changed.
 
 ## Development
 
-Requires Mendix 11 or later (the widget is built with Pluggable Widgets Tools 11 and React 19) and Node.js 20 or later
-to build.
+Requires Mendix 11 or later (the widget is built with Pluggable Widgets Tools 11 and React 19) and Node.js 20.19 or
+later to build.
 
 -   `npm run build`: development build, copied into the Mendix app configured in `package.json` (`config.projectPath`);
 -   `npm test`: unit tests;
